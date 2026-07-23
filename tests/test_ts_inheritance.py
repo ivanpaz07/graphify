@@ -56,6 +56,21 @@ def test_class_extends_same_file(tmp_path):
     assert _has_inherits(result, "src/a.ts", "Dog", "src/a.ts", "Animal")
 
 
+def test_js_class_extends_same_file(tmp_path):
+    """`class Dog extends Animal {}` in a plain .js file must emit an inherits edge.
+
+    The JavaScript grammar stores the base identifier directly under the
+    `class_heritage` node (no `extends_clause` wrapper as in the TypeScript
+    grammar), so the heritage walk dropped the edge for .js classes while the
+    equivalent .ts file (test_class_extends_same_file) already worked.
+    """
+    f = _write(tmp_path / "src" / "a.js",
+               "class Animal {}\n"
+               "class Dog extends Animal {}\n")
+    result = extract([f], cache_root=tmp_path)
+    assert _has_inherits(result, "src/a.js", "Dog", "src/a.js", "Animal")
+
+
 def test_interface_extends_generic_base_same_file(tmp_path):
     f = _write(tmp_path / "src" / "a.ts",
                "interface Base<T> { x: T; }\n"
