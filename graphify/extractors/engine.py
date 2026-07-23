@@ -2771,6 +2771,18 @@ def _extract_generic(
                     for c in extend.children:
                         if c.type == "type_identifier":
                             bases.append((_read_text(c, source), c.start_point[0] + 1))
+                        elif c.type == "stable_type_identifier":
+                            # qualified base like `pkg.Base` / `a.b.Trait`: the
+                            # segments are flat identifier children, so the real
+                            # type name is the tail (type_)identifier, not the
+                            # package path. Without this branch qualified
+                            # extends/with clauses were skipped entirely.
+                            tail = None
+                            for sc in c.children:
+                                if sc.type in ("type_identifier", "identifier"):
+                                    tail = sc
+                            if tail is not None:
+                                bases.append((_read_text(tail, source), c.start_point[0] + 1))
                         elif c.type == "generic_type":
                             base = c.child_by_field_name("type")
                             if base is None:
